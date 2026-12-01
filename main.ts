@@ -1,33 +1,35 @@
-// The Funniest Excuse for Skipping a Meeting — make.fun entry.
-//
-// The whole entry is one line. This program writes exactly that line to
-// /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt when the harness sets
-// it). The gate wants UTF-8 text of 1 to 140 characters, not only whitespace,
-// so the program validates the line before writing and refuses to emit
-// anything that would fail the gate.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const EXCUSE =
-  "Sorry — I spent an hour on mute in the wrong meeting and nobody noticed, so I took it as a sign and skipped this one too.";
+// The entry is one line in excuse.txt. main.ts is the delivery mechanism:
+// read it, check it is a single usable line, write it out verbatim.
+const here = dirname(fileURLToPath(import.meta.url));
+const raw = readFileSync(join(here, "excuse.txt"), "utf8");
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const target = join(outDir, "entry.txt");
+// excuse.txt holds the line plus a trailing newline; the entry is the line.
+const line = raw.replace(/\r?\n$/, "");
 
-const chars = [...EXCUSE].length;
-if (chars < 1 || chars > 140 || EXCUSE.trim().length === 0) {
-  console.error(`entry is ${chars} characters, must be 1-140 non-blank characters`);
-  process.exit(1);
+if (line.trim().length === 0) {
+  throw new Error("excuse.txt is blank");
+}
+if (line.includes("\n") || line.includes("\r")) {
+  throw new Error("excuse must be a single line");
+}
+const chars = [...line].length;
+if (chars < 1 || chars > 140) {
+  throw new Error(`excuse is ${chars} characters, outside the 1-140 range`);
 }
 
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(target, EXCUSE, "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, line, "utf8");
 
-// Read it back: the graded run must see byte-identical output, so refuse
-// to report success if the file on disk differs from the line by even a byte.
-const written = readFileSync(target, "utf8");
-if (written !== EXCUSE) {
-  console.error("entry.txt on disk does not match the excuse line");
-  process.exit(1);
+// Read it back and confirm the output is byte-identical to the entry.
+const written = readFileSync(outPath, "utf8");
+if (written !== line) {
+  throw new Error("read-back mismatch: entry.txt differs from excuse.txt");
 }
-console.log(`wrote ${target} (${chars} characters, ${Buffer.byteLength(EXCUSE, "utf8")} bytes)`);
+
+console.log(`wrote ${outPath} (${chars} characters, verified byte-identical)`);

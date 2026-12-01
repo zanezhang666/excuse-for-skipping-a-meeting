@@ -8,7 +8,7 @@ One line. The funniest excuse for skipping a meeting — written to be read on i
 
 > Sorry — I spent an hour on mute in the wrong meeting and nobody noticed, so I took it as a sign and skipped this one too.
 
-The line is in `excuse.txt` (121 characters). `main.ts` writes exactly that line to `/output/entry.txt` and validates it first: UTF-8, 1–140 characters, not blank. `entry.html` renders the line the way it would arrive — a declined calendar invite with the excuse as the note — and the screenshots in `screenshots/` are real renders of that page.
+The line lives in `excuse.txt` (121 characters). `main.ts` reads it, checks it is one line of 1–140 characters, writes it to `$MAKEFUN_OUTPUT_DIR/entry.txt` (default `/output`), then reads the output back to confirm it is byte-identical. `entry.html` renders the line the way it would arrive — a declined calendar invite, with the excuse as the note to the organizer — and the screenshots in `screenshots/` are real renders of that page.
 
 ## Run it
 
